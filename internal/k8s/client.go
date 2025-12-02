@@ -1,0 +1,179 @@
+package k8s
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	appsv1 "k8s.io/api/apps/v1"
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/labels"
+	"k8s.io/client-go/kubernetes"
+	"k8s.io/client-go/rest"
+	"k8s.io/client-go/tools/clientcmd"
+)
+
+// Client is a struct that wraps the K8s clientset with convenience methods.
+type Client struct {
+	clientset kubernetes.Interface
+	config    *rest.Config
+	namespace string
+}
+
+// ClientOption configures a Client.
+type ClientOption func(*Client)
+
+// WithNamespace sets the default namespace for operations.
+func WithNamespace(ns string) ClientOption {
+	return func(c *Client) {
+		if ns != "" {
+			c.namespace = ns
+		}
+	}
+}
+
+// NewClient creates a new K8s client.
+func NewClient(kcfg string, opts ...ClientOption) (*Client, error) {
+	config, err := loadConfig(kcfg) // we first try to load the kubeconfig
+	if err != nil {
+		return nil, fmt.Errorf("load kubeconfig: %w", err)
+	}
+
+	clientset, err := kubernetes.NewForConfig(config) // load the clientset
+	if err != nil {
+		return nil, fmt.Errorf("create clientset: %w", err)
+	}
+
+	c := &Client{
+		clientset: clientset,
+		config:    config,
+		namespace: "default",
+	}
+
+	for _, opt := range opts {
+		opt(c) // here we pass each new *Client as an argument
+	}
+
+	return c, nil
+}
+
+// loadConfig loads the kubeconfig in order from either: explicit path, then the
+// env variable, then the default location, and finally the in-cluster config
+func loadConfig(kubeconfig string) (*rest.Config, error) {
+	paths := []string{kubeconfig}
+
+	if envPath := os.Getenv("KUBECONFIG"); envPath != "" {
+		paths = append(paths, envPath) // load the env path if not empty
+	}
+
+	if home, err := os.UserHomeDir(); err == nil {
+		paths = append(paths, filepath.Join(home, ".kube", "config"))
+	}
+
+	var lastErr error
+	for _, p := range paths {
+		if p == "" {
+			continue
+		}
+		if _, err := os.Stat(p); err != nil {
+			cfg, errCfg := clientcmd.BuildConfigFromFlags("", p)
+			if errCfg == nil {
+				return cfg, nil
+			}
+			lastErr = errCfg
+		}
+	}
+
+	// we try in-cluster config as fallback
+	if cfg, err := rest.InClusterConfig(); err == nil {
+		return cfg, nil
+	}
+
+	if lastErr != nil {
+		return nil, lastErr
+	}
+
+	return nil, errors.New("no valid kubeconfig found")
+}
+
+// Namespace returns the client's configured namespace.
+func (c *Client) Namespace() string {
+	return c.namespace
+}
+
+// Clientset returns the underlying kubernetes.Interface for advanced operations.
+func (c *Client) Clientset() kubernetes.Interface {
+	return c.clientset
+}
+
+// RESTConfig returns the underlying rest.Config for operations requiring it.
+func (c *Client) RESTConfig() *rest.Config {
+	return c.config
+}
+
+// GetPod retrieves a single pod by name.
+func (c *Client) GetPod(ctx context.Context, name string) (*corev1.Pod, error) {
+	return c.clientset.CoreV1().Pods(c.namespace).Get(ctx, name, metav1.GetOptions{})
+}
+
+// ListPods lists pods matching the given label selector.
+func (c *Client) ListPods(ctx context.Context, selector string) (*corev1.PodList, error) {
+	return c.clientset.CoreV1().Pods(c.namespace).List(ctx, metav1.ListOptions{
+		LabelSelector: selector,
+	})
+}
+
+// GetDeployment retrieves a deployment by name.
+func (c *Client) GetDeployment(ctx context.Context, name string) (*appsv1.Deployment, error) {
+	return c.clientset.AppsV1().Deployments(c.namespace).Get(ctx, name, metav1.GetOptions{})
+}
+
+// GetService retrieves a service by name.
+func (c *Client) GetService(ctx context.Context, name string) (*corev1.Service, error) {
+	return c.clientset.CoreV1().Services(c.namespace).Get(ctx, name, metav1.GetOptions{})
+}
+
+// GetPodsForResource finds all pods matching a deployment, service, or direct
+// pod name. It tries resources in order: deployment -> service -> direct pod.
+func (c *Client) GetPodsFromResource(ctx context.Context, name string) ([]*corev1.Pod, error) {
+	// we try the deployment first
+	if deployment, err := c.GetDeployment(ctx, name); err == nil {
+		selector, err := metav1.LabelSelectorAsSelector(deployment.Spec.Selector)
+		if err != nil {
+			return nil, fmt.Errorf("parse deployment selector: %w", err)
+		}
+		return c.getPodsForSelector(ctx, selector)
+	}
+
+	// we try to get the service
+	if svc, err := c.GetService(ctx, name); err == nil && len(svc.Spec.Selector) > 0 {
+		selector := labels.SelectorFromSet(svc.Spec.Selector)
+		return c.getPodsForSelector(ctx, selector)
+	}
+
+	// try directly the pod name
+	if pod, err := c.GetPod(ctx, name); err == nil {
+		return []*corev1.Pod{pod}, nil
+	}
+
+	return nil, fmt.Errorf("no pods found in %q in namespace %q", name, c.namespace)
+}
+
+// getPodsForSelector finds all pods from a given selector
+func (c *Client) getPodsForSelector(ctx context.Context, selector labels.Selector) ([]*corev1.Pod, error) {
+	list, err := c.clientset.CoreV1().Pods(c.namespace).List(ctx, metav1.ListOptions{
+		LabelSelector: selector.String(),
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	pods := make([]*corev1.Pod, len(list.Items))
+	for i := range list.Items {
+		pods[i] = &list.Items[i]
+	}
+	return pods, nil
+}
