@@ -62,6 +62,6 @@ func FormatDuration(d time.Duration) string {
 }
 
 // FormatAge formats the age since a given time
-func FormatAge(t time.time) string {
+func FormatAge(t time.Time) string {
 	return FormatDuration(time.Since(t))
 }

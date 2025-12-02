@@ -42,7 +42,7 @@ func (w *ColorWriter) Write(p []byte) (n int, err error) {
 }
 
 // Colored returns a string wrapped in the given color code
-func (w *ColorWriter) Colroed(color, text string) string {
+func (w *ColorWriter) Colored(color, text string) string {
 	if !w.useColor {
 		return text
 	}
