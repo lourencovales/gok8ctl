@@ -8,6 +8,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"git.assilvestrar.club/lourenco/gok8ctl/internal/config"
 	"git.assilvestrar.club/lourenco/gok8ctl/internal/k8s"
 	"github.com/spf13/cobra"
 )
@@ -63,9 +64,14 @@ func Execute() error {
 }
 
 func init() {
-	rootCmd.PersistentFlags().StringVar(&kubeconfig, "kubeconfig", "", "Path to kubeconfig file")
-	rootCmd.PersistentFlags().StringVarP(&namespace, "namespace", "n", "", "Kubernetes namespace")
-	rootCmd.PersistentFlags().BoolVarP(&verbose, "verbose", "v", false, "Enable verbose output")
+	cfg, _ := config.Load()
+	if cfg == nil {
+		cfg = config.DefaultConfig()
+	}
+
+	rootCmd.PersistentFlags().StringVar(&kubeconfig, "kubeconfig", cfg.Defaults.Kubeconfig, "Path to kubeconfig file")
+	rootCmd.PersistentFlags().StringVarP(&namespace, "namespace", "n", cfg.Defaults.Nameppace, "Kubernetes namespace")
+	rootCmd.PersistentFlags().BoolVarP(&verbose, "verbose", "v", cfg.Defaults.Verbose, "Enable verbose output")
 
 	rootCmd.AddCommand(newVersionCmd())
 }

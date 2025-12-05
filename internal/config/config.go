@@ -24,10 +24,12 @@ type ClusterConfig struct {
 
 // Defaults contains default values for commands
 type Defaults struct {
-	Namespace string         `yaml:"namespace" json:"namespace"`
-	Logs      LogDefaults    `yaml:"logs" json:"logs"`
-	Status    StatusDefaults `yaml:"status" json:"status"`
-	Retry     RetryDefaults  `yaml:"retry" json:"retry"`
+	Kubeconfig string         `yaml:"kubeconfig" json:"kubeconfig"`
+	Namespace  string         `yaml:"namespace" json:"namespace"`
+	Verbose    string         `yaml:"verbose" json:"verbose"`
+	Logs       LogDefaults    `yaml:"logs" json:"logs"`
+	Status     StatusDefaults `yaml:"status" json:"status"`
+	Retry      RetryDefaults  `yaml:"retry" json:"retry"`
 }
 
 // LogDefaults contains defaults fro the logs command
