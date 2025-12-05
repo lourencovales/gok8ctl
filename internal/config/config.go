@@ -2,7 +2,6 @@ package config
 
 import (
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"time"
@@ -72,12 +71,12 @@ func Load() (*Config, error) {
 		if errors.Is(err, os.ErrNotExist) {
 			return DefaultConfig(), nil
 		}
-		return nil, fmt.Errorf("read config: %w", err)
+		return nil, errors.Wrap(err, "read config")
 	}
 
 	cfg := DefaultConfig()
 	if err := yaml.Unmarshal(data, cfg); err != nil {
-		return nil, fmt.Errorf("parse config: %w", err)
+		return nil, errors.Wrap(err, "parse config")
 	}
 
 	return cfg, nil
@@ -91,12 +90,12 @@ func (c *Config) Save() error {
 	}
 
 	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-		return fmt.Errorf("create config dir: %w", err)
+		return errors.Wrap(err, "create config directory")
 	}
 
 	data, err := yaml.Marshall(c)
 	if err != nil {
-		return fmt.Errorf("marshal config %w", err)
+		return errors.Wrap(err, "marshal config")
 	}
 
 	return os.WriteFile(path, data, 0644)
