@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"git.assilvestrar.club/lourenco/gok8ctl/internal/errors"
+	"git.assilvestrar.club/lourenco/gok8ctl/internal/retry"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -139,7 +140,7 @@ func (c *Client) GetService(ctx context.Context, name string) (*corev1.Service, 
 // pod name. It tries resources in order: deployment -> service -> direct pod.
 func (c *Client) GetPodsFromResource(ctx context.Context, name string) ([]*corev1.Pod, error) {
 	// we try the deployment first
-	if deployment, err := c.GetDeployment(ctx, name); err == nil {
+	if deployment, err := c.GetDeploymentWithRetry(ctx, name); err == nil {
 		selector, err := metav1.LabelSelectorAsSelector(deployment.Spec.Selector)
 		if err != nil {
 			return nil, errors.NewResourceError("deployment", name, err)
@@ -148,13 +149,13 @@ func (c *Client) GetPodsFromResource(ctx context.Context, name string) ([]*corev
 	}
 
 	// we try to get the service
-	if svc, err := c.GetService(ctx, name); err == nil && len(svc.Spec.Selector) > 0 {
+	if svc, err := c.GetServiceWithRetry(ctx, name); err == nil && len(svc.Spec.Selector) > 0 {
 		selector := labels.SelectorFromSet(svc.Spec.Selector)
 		return c.getPodsForSelector(ctx, selector)
 	}
 
 	// try directly the pod name
-	if pod, err := c.GetPod(ctx, name); err == nil {
+	if pod, err := c.GetPodWithRetry(ctx, name); err == nil {
 		return []*corev1.Pod{pod}, nil
 	}
 
@@ -175,4 +176,43 @@ func (c *Client) getPodsForSelector(ctx context.Context, selector labels.Selecto
 		pods[i] = &list.Items[i]
 	}
 	return pods, nil
+}
+
+func (c *Client) GetPodWithRetry(ctx context.Context, name string) (*corev1.Pod, error) {
+	var pod *corev1.Pod
+	err := retry.Do(ctx, retry.DefaultConfig(), func() error {
+		p, err := c.GetPod(ctx, name)
+		if err != nil {
+			return errors.Wrap(err, "getting pod")
+		}
+		pod = p
+		return nil
+	})
+	return pod, err
+}
+
+func (c *Client) GetDeploymentWithRetry(ctx context.Context, name string) (*appsv1.Deployment, error) {
+	var deployment *appsv1.Deployment
+	err := retry.Do(ctx, retry.DefaultConfig(), func() error {
+		d, err := c.GetDeployment(ctx, name)
+		if err != nil {
+			return errors.Wrap(err, "getting deployment")
+		}
+		deployment = d
+		return nil
+	})
+	return deployment, err
+}
+
+func (c *Client) GetServiceWithRetry(ctx context.Context, name string) (*corev1.Service, error) {
+	var service *corev1.Service
+	err := retry.Do(ctx, retry.DefaultConfig(), func() error {
+		s, err := c.GetService(ctx, name)
+		if err != nil {
+			return errors.Wrap(err, "getting service")
+		}
+		service = s
+		return nil
+	})
+	return service, err
 }
