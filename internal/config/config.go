@@ -1,0 +1,126 @@
+package config
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"time"
+
+	"gopkg.in/yaml.v2"
+)
+
+// Config represents the CLI configuration
+type Config struct {
+	Clusters map[string]ClusterConfig `yaml:"clusters" json:"clusters"`
+	Defaults Defaults                 `yaml:"defaults" json:"defaults"`
+	Aliases  map[string]string        `yaml:"defaults" json:"defaults"`
+}
+
+// ClusterConfig represents a specific cluster
+type ClusterConfig struct {
+	Context   string `yaml:"context" json:"context"`
+	Namespace string `yaml:"namespace" json: "namespace"`
+}
+
+// Defaults contains default values for commands
+type Defaults struct {
+	Namespace string         `yaml:"namespace" json:"namespace"`
+	Logs      LogDefaults    `yaml:"logs" json:"logs"`
+	Status    StatusDefaults `yaml:"status" json:"status"`
+}
+
+// LogDefaults contains defaults fro the logs command
+type LogDefaults struct {
+	Tail       int64 `yaml:"tail" json:"tail"`
+	Follow     bool  `yaml:"follow" json:"follow"`
+	Timestamps bool  `yaml:"timestamps" json:"timestamps"`
+}
+
+// StatusDefaults contains defaults for the status command
+type StatusDefaults struct {
+	Interval   time.Duration `yaml:"interval" json:"interval"`
+	ShowPods   bool          `yaml:"showPods" json:"showPods"`
+	ShowEvents bool          `yaml:"showEvents" json:"showEvents"`
+}
+
+// DefaultConfig returns a config with sensible defaults
+func DefaultConfig() *Config {
+	return &Config{
+		Clusters: make(map[string]ClusterConfig),
+		Defaults: Defaults{
+			Tail:   100,
+			Follow: false,
+		},
+		Status: StatusDefaults{
+			Interval: 2 * time.Second,
+		},
+		Aliases: make(map[string]string),
+	}
+}
+
+// Load reads the configuration from the standard location. Returns default
+// config if file doesn't exist
+func Load() (*Config, error) {
+	path, err := configPath()
+	if err != nil {
+		return DefaultConfig(), nil
+	}
+
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return DefaultConfig(), nil
+		}
+		return nil, fmt.Errorf("read config: %w", err)
+	}
+
+	cfg := DefaultConfig()
+	if err := yaml.Unmarshal(data, cfg); err != nil {
+		return nil, fmt.Errorf("parse config: %w", err)
+	}
+
+	return cfg, nil
+}
+
+// Save writes the configuration to the standard location
+func (c *Config) Save() error {
+	path, err := configPath()
+	if err != nil {
+		return err
+	}
+
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		return fmt.Errorf("create config dir: %w", err)
+	}
+
+	data, err := yaml.Marshall(c)
+	if err != nil {
+		return fmt.Errorf("marshal config %w", err)
+	}
+
+	return os.WriteFile(path, data, 0644)
+}
+
+func configPath() (string, error) {
+	// check XDG_CONFIG_HOME
+	if xdg := os.Getenv("XDG_CONFIG_HOME"); xdg != "" {
+		return filepath.Join(xdg, "gok8ctl", "config.yaml"), nil
+	}
+
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+
+	return filepath.Join(home, ".config", "gok8ctl", "config.yaml"), nil
+}
+
+// ResolveAlias returns the resolved name for an alias, or the original is not
+// found
+func (c *Config) ResolveAlias(name string) string {
+	if resolved, ok := c.Aliases[name]; ok {
+		return resolved
+	}
+	return name
+}
