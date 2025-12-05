@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"git.assilvestrar.club/lourenco/gok8ctl/internal/errors"
 	"git.assilvestrar.club/lourenco/gok8ctl/internal/k8s"
 	"git.assilvestrar.club/lourenco/gok8ctl/internal/output"
 	"github.com/spf13/cobra"
@@ -75,7 +76,7 @@ func runLogs(ctx context.Context, resourceName string, opts *logsOptions) error 
 
 	client, err := newK8sClient()
 	if err != nil {
-		return fmt.Errorf("create client: %w", err)
+		return errors.Wrap(err, "create client")
 	}
 
 	pods, err := client.GetPodsFromResource(ctx, resourceName)
@@ -84,7 +85,7 @@ func runLogs(ctx context.Context, resourceName string, opts *logsOptions) error 
 	}
 
 	if len(pods) == 0 {
-		return fmt.Errorf("no pods found for %q", resourceName)
+		return errors.NotFound("resource", resourceName)
 	}
 
 	slog.Info("streaming logs", "pods", len(pods), "resource", resourceName)
@@ -104,7 +105,7 @@ func runLogs(ctx context.Context, resourceName string, opts *logsOptions) error 
 	if opts.sinceTime != "" {
 		t, err := time.Parse(time.RFC3339, opts.sinceTime)
 		if err != nil {
-			return fmt.Errorf("parse since-time: %w", err)
+			return errors.Wrap(err, "parse since-time")
 		}
 		logOpts.SinceTime = &t
 	}

@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 
+	"git.assilvestrar.club/lourenco/gok8ctl/internal/errors"
 	"golang.org/x/term"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/client-go/kubernetes/scheme"
@@ -40,7 +41,7 @@ func (c *Client) Exec(ctx context.Context, podName string, opts ExecOptions) err
 
 	exec, err := remotecommand.NewSPDYExecutor(c.config, "POST", req.URL())
 	if err != nil {
-		return fmt.Errorf("create executor: %w", err)
+		return errors.Wrap(err, "create executor")
 	}
 
 	streamOpts := remotecommand.StreamOptions{
@@ -55,7 +56,7 @@ func (c *Client) Exec(ctx context.Context, podName string, opts ExecOptions) err
 		if f, ok := opts.Stdin.(*os.File); ok && term.IsTerminal(int(f.Fd())) {
 			oldState, err := term.MakeRaw(int(f.Fd()))
 			if err != nil {
-				return fmt.Errorf("set terminal raw mode: %w", err)
+				return errors.Wrap(err, "set terminal raw mode")
 			}
 			defer term.Restore(int(f.Fd()), oldState)
 		}

@@ -8,6 +8,7 @@ import (
 	"os"
 	"strconv"
 
+	"git.assilvestrar.club/lourenco/gok8ctl/internal/errors"
 	"git.assilvestrar.club/lourenco/gok8ctl/internal/k8s"
 	"github.com/spf13/cobra"
 )
@@ -63,18 +64,18 @@ func runPortForward(ctx context.Context, resource, portSpec string, opts *portFo
 	if localPort == 0 {
 		localPort, err = findAvailablePort(opts.address)
 		if err != nil {
-			return fmt.Errorf("find available port: %w", err)
+			return errors.Wrap(err, "find available port")
 		}
 	}
 
 	// check if local port is available
 	if err := checkPortAvailable(opts.address, localPort); err != nil {
-		return fmt.Errorf("port %d: %w", localPort, err)
+		return errors.Wrap(err, fmt.Sprintf("port %d", localPort))
 	}
 
 	client, err := newK8sClient()
 	if err != nil {
-		return fmt.Errorf("create client: %w", err)
+		return errors.Wrap(err, "create client")
 	}
 
 	pods, err := client.GetPodsFromResource(ctx, resource)
@@ -83,7 +84,7 @@ func runPortForward(ctx context.Context, resource, portSpec string, opts *portFo
 	}
 
 	if len(pods) == 0 {
-		return fmt.Errorf("no pods found for %q", resource)
+		return errors.NotFound("resource", resource)
 	}
 
 	// use first running pod
@@ -136,13 +137,13 @@ func parsePortSpec(spec string) (local, remote int, err error) {
 	if localStr != "" {
 		local, err = strconv.Atoi(remoteStr)
 		if err != nil {
-			return 0, 0, fmt.Errorf("invalid local port: %w", err)
+			return 0, 0, errors.Wrap(err, "invalid local port")
 		}
 	}
 
 	remote, err = strconv.Atoi(remoteStr)
 	if err != nil {
-		return 0, 0, fmt.Errorf("invalid remote port: %w", err)
+		return 0, 0, errors.Wrap(err, "invalid remote port")
 	}
 
 	return local, remote, nil

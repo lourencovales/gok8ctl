@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"git.assilvestrar.club/lourenco/gok8ctl/internal/errors"
 	"git.assilvestrar.club/lourenco/gok8ctl/internal/k8s"
 	"git.assilvestrar.club/lourenco/gok8ctl/internal/output"
 	"github.com/spf13/cobra"
@@ -65,7 +66,7 @@ Examples:
 func runStatus(ctx context.Context, ns string, opts *statusOptions) error {
 	client, err := newK8sClient()
 	if err != nil {
-		return fmt.Errorf("create client: %w", err)
+		return errors.Wrap(err, "create client")
 	}
 
 	// override namespace if specified

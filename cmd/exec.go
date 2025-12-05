@@ -2,9 +2,9 @@ package cmd
 
 import (
 	"context"
-	"fmt"
 	"os"
 
+	"git.assilvestrar.club/lourenco/gok8ctl/internal/errors"
 	"git.assilvestrar.club/lourenco/gok8ctl/internal/k8s"
 	"github.com/spf13/cobra"
 )
@@ -42,7 +42,7 @@ Examples:
 			}
 
 			if len(command) == 0 {
-				return fmt.Errorf("no command specified")
+				return errors.ErrInvalidInput
 			}
 
 			return runExec(cmd.Context(), podName, command, opts)
@@ -59,12 +59,12 @@ Examples:
 func runExec(ctx context.Context, podName string, command []string, opts *execOptions) error {
 	client, err := newK8sClient()
 	if err != nil {
-		return fmt.Errorf("create client: %w", err)
+		return errors.Wrap(err, "create client")
 	}
 
 	container, err := client.GetContainerName(ctx, podName, opts.container)
 	if err != nil {
-		return err
+		return errors.Wrap(err, "get container name")
 	}
 
 	execOpts := k8s.ExecOptions{

@@ -3,10 +3,10 @@ package k8s
 import (
 	"context"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 
+	"git.assilvestrar.club/lourenco/gok8ctl/internal/errors"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -39,12 +39,12 @@ func WithNamespace(ns string) ClientOption {
 func NewClient(kcfg string, opts ...ClientOption) (*Client, error) {
 	config, err := loadConfig(kcfg) // we first try to load the kubeconfig
 	if err != nil {
-		return nil, fmt.Errorf("load kubeconfig: %w", err)
+		return nil, errors.Wrap(err, "load kubeconfig")
 	}
 
 	clientset, err := kubernetes.NewForConfig(config) // load the clientset
 	if err != nil {
-		return nil, fmt.Errorf("create clientset: %w", err)
+		return nil, errors.Wrap(err, "create clientset")
 	}
 
 	c := &Client{
@@ -143,7 +143,7 @@ func (c *Client) GetPodsFromResource(ctx context.Context, name string) ([]*corev
 	if deployment, err := c.GetDeployment(ctx, name); err == nil {
 		selector, err := metav1.LabelSelectorAsSelector(deployment.Spec.Selector)
 		if err != nil {
-			return nil, fmt.Errorf("parse deployment selector: %w", err)
+			return nil, errors.NewResourceError("deployment", name, err)
 		}
 		return c.getPodsForSelector(ctx, selector)
 	}
@@ -159,7 +159,7 @@ func (c *Client) GetPodsFromResource(ctx context.Context, name string) ([]*corev
 		return []*corev1.Pod{pod}, nil
 	}
 
-	return nil, fmt.Errorf("no pods found in %q in namespace %q", name, c.namespace)
+	return nil, errors.NotFound("resourse", name)
 }
 
 // getPodsForSelector finds all pods from a given selector

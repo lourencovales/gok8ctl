@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 
+	"git.assilvestrar.club/lourenco/gok8ctl/internal/errors"
 	"k8s.io/client-go/tools/portforward"
 	"k8s.io/client-go/transport/spdy"
 )
@@ -26,13 +27,13 @@ func (c *Client) PortForward(ctx context.Context, podName string, opts PortForwa
 	path := fmt.Sprintf("/api/v1/namespaces/%s/pods/%s/portfoward", c.namespace, podName)
 	hostURL, err := url.Parse(c.config.Host)
 	if err != nil {
-		return fmt.Errorf("parse host URL: %w", err)
+		errors.Wrap(err, "parse host URL")
 	}
 	hostURL.Path = path
 
 	transport, upgrader, err := spdy.RoundTripperFor(c.config)
 	if err != nil {
-		return fmt.Errorf("create round tripper: %w", err)
+		errors.Wrap(err, "create round tripper")
 	}
 
 	dialer := spdy.NewDialer(upgrader, &http.Client{Transport: transport}, http.MethodPost, hostURL)
@@ -57,7 +58,7 @@ func (c *Client) PortForward(ctx context.Context, podName string, opts PortForwa
 
 	fw, err := portforward.New(dialer, ports, stopCh, readyCh, opts.Out, opts.ErrOut)
 	if err != nil {
-		return fmt.Errorf("create port forwarder: %w", err)
+		return errors.Wrap(err, "create port forwarder")
 	}
 
 	return fw.ForwardPorts()

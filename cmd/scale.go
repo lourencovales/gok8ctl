@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"time"
 
+	"git.assilvestrar.club/lourenco/gok8ctl/internal/errors"
 	"git.assilvestrar.club/lourenco/gok8ctl/internal/k8s"
 	"github.com/spf13/cobra"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -37,7 +38,7 @@ Examples:
 		RunE: func(cmd *cobra.Command, args []string) error {
 			replicas, err := strconv.ParseInt(args[1], 10, 32)
 			if err != nil || replicas < 0 {
-				return fmt.Errorf("invalid replica count: %s", args[1])
+				return errors.Wrap(errors.ErrInvalidInput, fmt.Sprintf("invalid replica count: %s", args[1]))
 			}
 			return runScale(cmd.Context(), args[0], int32(replicas), opts)
 		},
@@ -52,12 +53,12 @@ Examples:
 func runScale(ctx context.Context, deploymentName string, replicas int32, opts *scaleOptions) error {
 	client, err := newK8sClient()
 	if err != nil {
-		return fmt.Errorf("create client: %w", err)
+		return errors.Wrap(err, "create client")
 	}
 
 	deployment, err := client.GetDeployment(ctx, deploymentName)
 	if err != nil {
-		return fmt.Errorf("get deployment: %w", err)
+		return errors.NewResourceError("deployment", deploymentName, err)
 	}
 
 	current := int32(0)
@@ -77,7 +78,7 @@ func runScale(ctx context.Context, deploymentName string, replicas int32, opts *
 		ctx, deployment, metav1.UpdateOptions{},
 	)
 	if err != nil {
-		return fmt.Errorf("update deployment: %w", err)
+		return errors.NewResourceError("deployment", deploymentName, err)
 	}
 
 	if !opts.wait {
@@ -100,7 +101,7 @@ func waitForScale(ctx context.Context, client *k8s.Client, name string, target i
 	for {
 		select {
 		case <-ctx.Done():
-			return fmt.Errorf("timeout waiting for scale")
+			return errors.ErrTimeout
 		case <-ticker.C:
 			d, err := client.GetDeployment(ctx, name)
 			if err != nil {

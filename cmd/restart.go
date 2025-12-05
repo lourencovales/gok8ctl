@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"time"
 
+	"git.assilvestrar.club/lourenco/gok8ctl/internal/errors"
 	"git.assilvestrar.club/lourenco/gok8ctl/internal/k8s"
 	"github.com/spf13/cobra"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -50,7 +51,7 @@ Examples:
 func runRestart(ctx context.Context, deploymentName string, opts *restartOptions) error {
 	client, err := newK8sClient()
 	if err != nil {
-		return fmt.Errorf("create client: %w", err)
+		return errors.Wrap(err, "create client")
 	}
 
 	// patch deployment to trigger rollout
@@ -67,7 +68,7 @@ func runRestart(ctx context.Context, deploymentName string, opts *restartOptions
 		metav1.PatchOptions{},
 	)
 	if err != nil {
-		return fmt.Errorf("patch deployment: %w", err)
+		return errors.NewResourceError("deployment", deploymentName, err)
 	}
 
 	slog.Info("triggered restart", "deployment", deploymentName)
@@ -91,7 +92,7 @@ func waitForRollout(ctx context.Context, client *k8s.Client, name string, timeou
 	for {
 		select {
 		case <-ctx.Done():
-			return fmt.Errorf("timeout waiting for rollout")
+			return errors.ErrTimeout
 		case <-ticker.C:
 			d, err := client.GetDeployment(ctx, name)
 			if err != nil {

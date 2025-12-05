@@ -6,6 +6,7 @@ import (
 	"sync"
 	"time"
 
+	"git.assilvestrar.club/lourenco/gok8ctl/internal/errors"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -50,7 +51,7 @@ func (c *Client) GetNamespaceStatus(ctx context.Context) (*StatusReport, error) 
 		mu.Lock()
 		defer mu.Unlock()
 		if err != nil {
-			errs = append(errs, fmt.Errorf("list deployments: %w", err))
+			errs = append(errs, errors.Wrap(err, "list deployments"))
 			return
 		}
 		report.Deployments = list.Items
@@ -64,7 +65,7 @@ func (c *Client) GetNamespaceStatus(ctx context.Context) (*StatusReport, error) 
 		mu.Lock()
 		defer mu.Unlock()
 		if err != nil {
-			errs = append(errs, fmt.Errorf("list services: %w", err))
+			errs = append(errs, errors.Wrap(err, "list services"))
 			return
 		}
 		report.Services = list.Items
@@ -78,7 +79,7 @@ func (c *Client) GetNamespaceStatus(ctx context.Context) (*StatusReport, error) 
 		mu.Lock()
 		defer mu.Unlock()
 		if err != nil {
-			errs = append(errs, fmt.Errorf("list pods: %w", err))
+			errs = append(errs, errors.Wrap(err, "list pods"))
 			return
 		}
 		report.Pods = list.Items
@@ -94,7 +95,7 @@ func (c *Client) GetNamespaceStatus(ctx context.Context) (*StatusReport, error) 
 		mu.Lock()
 		defer mu.Unlock()
 		if err != nil {
-			errs = append(errs, fmt.Errorf("list events: %w", err))
+			errs = append(errs, errors.Wrap(err, "list events"))
 			return
 		}
 		report.Events = list.Items

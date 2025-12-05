@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 
+	"git.assilvestrar.club/lourenco/gok8ctl/internal/errors"
 	"git.assilvestrar.club/lourenco/gok8ctl/internal/k8s"
 	"github.com/spf13/cobra"
 )
@@ -48,12 +49,12 @@ Examples:
 func runShell(ctx context.Context, podName string, opts *shellOptions) error {
 	client, err := newK8sClient()
 	if err != nil {
-		return fmt.Errorf("create client: %w", err)
+		return errors.Wrap(err, "create client")
 	}
 
 	container, err := client.GetContainerName(ctx, podName, opts.container)
 	if err != nil {
-		return err
+		return errors.Wrap(err, "get container name")
 	}
 
 	shell := opts.shell
