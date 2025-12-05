@@ -109,7 +109,7 @@ func runDebug(ctx context.Context, podName string, opts *debugOptions) error {
 
 func waitForEphemeralContainer(ctx context.Context, client *k8s.Client, podName, containerName string) error {
 	for i := 0; i < 30; i++ {
-		pod, err := client.GetPod(ctx, podName)
+		pod, err := client.GetPodWithRetry(ctx, podName)
 		if err != nil {
 			return err
 		}

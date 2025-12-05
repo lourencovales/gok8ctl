@@ -94,7 +94,7 @@ func waitForRollout(ctx context.Context, client *k8s.Client, name string, timeou
 		case <-ctx.Done():
 			return errors.ErrTimeout
 		case <-ticker.C:
-			d, err := client.GetDeployment(ctx, name)
+			d, err := client.GetDeploymentWithRetry(ctx, name)
 			if err != nil {
 				return err
 			}

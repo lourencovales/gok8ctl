@@ -73,7 +73,7 @@ func (c *Client) GetContainerName(ctx context.Context, podName, container string
 		return container, nil
 	}
 
-	pod, err := c.GetPod(ctx, podName)
+	pod, err := c.GetPodWithRetry(ctx, podName)
 	if err != nil {
 		return "", err
 	}
