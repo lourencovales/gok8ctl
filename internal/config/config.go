@@ -27,6 +27,7 @@ type Defaults struct {
 	Namespace string         `yaml:"namespace" json:"namespace"`
 	Logs      LogDefaults    `yaml:"logs" json:"logs"`
 	Status    StatusDefaults `yaml:"status" json:"status"`
+	Retry     RetryDefaults  `yaml:"retry" json:"retry"`
 }
 
 // LogDefaults contains defaults fro the logs command
@@ -41,6 +42,13 @@ type StatusDefaults struct {
 	Interval   time.Duration `yaml:"interval" json:"interval"`
 	ShowPods   bool          `yaml:"showPods" json:"showPods"`
 	ShowEvents bool          `yaml:"showEvents" json:"showEvents"`
+}
+
+type RetryDefaults struct {
+	MaxAttempts int           `yaml:"maxAttempts" json:"maxAttempts"`
+	InitialWait time.Duration `yaml:"initialWait" json:"initialWait"`
+	MaxWait     time.Duration `yaml:"maxWait" json:"maxWait"`
+	Multiplier  float64       `yaml:"multiplier" json:"multiplier"`
 }
 
 // DefaultConfig returns a config with sensible defaults
