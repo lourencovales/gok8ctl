@@ -2,7 +2,6 @@ package k8s
 
 import (
 	"context"
-	"errors"
 	"os"
 	"path/filepath"
 
@@ -96,7 +95,7 @@ func loadConfig(kubeconfig string) (*rest.Config, error) {
 		return nil, lastErr
 	}
 
-	return nil, errors.New("no valid kubeconfig found")
+	return nil, errors.ErrNotFound
 }
 
 // Namespace returns the client's configured namespace.
