@@ -169,18 +169,37 @@ func (c *Client) GetPodsFromResource(ctx context.Context, name string) ([]*corev
 
 // getPodsForSelector finds all pods from a given selector
 func (c *Client) getPodsForSelector(ctx context.Context, selector labels.Selector) ([]*corev1.Pod, error) {
-	list, err := c.clientset.CoreV1().Pods(c.namespace).List(ctx, metav1.ListOptions{
-		LabelSelector: selector.String(),
-	})
-	if err != nil {
-		return nil, err
+	return c.ListPodsWithCache(ctx, selector.String())
+}
+
+func (c *Client) ListPodsWithCache(ctx context.Context, selector string) ([]*corev1.Pod, error) {
+	cacheKey := fmt.Sprintf("podlist:%s:%s", c.namespace, selector)
+
+	if cached, ok := c.cache.Get(cacheKey); ok {
+		if pods, ok := cached.([]*corev1.Pod); ok {
+			return pods, nil
+		}
 	}
 
-	pods := make([]*corev1.Pod, len(list.Items))
-	for i := range list.Items {
-		pods[i] = &list.Items[i]
+	var pods []*corev1.Pod
+	err := retry.Do(ctx, retry.DefaultConfig(), func() error {
+		list, err := c.ListPods(ctx, selector)
+		if err != nil {
+			return errors.Wrap(err, "listing pods")
+		}
+
+		pods = make([]*corev1.Pod, len(list.Items))
+		for i := range list.Items {
+			pods[i] = &list.Items[i]
+		}
+		return nil
+	})
+
+	if err == nil {
+		c.cache.Set(cacheKey, pods)
 	}
-	return pods, nil
+
+	return pods, err
 }
 
 func (c *Client) GetPodWithRetry(ctx context.Context, name string) (*corev1.Pod, error) {

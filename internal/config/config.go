@@ -4,10 +4,18 @@ import (
 	errorsOut "errors"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"git.assilvestrar.club/lourenco/gok8ctl/internal/errors"
 	"gopkg.in/yaml.v2"
+)
+
+// configCache holds the cached configuration
+var (
+	configCache   *Config
+	configModTime time.Time
+	configMu      sync.RWMutex
 )
 
 // Config represents the CLI configuration
@@ -72,18 +80,31 @@ func DefaultConfig() *Config {
 }
 
 // Load reads the configuration from the standard location. Returns default
-// config if file doesn't exist
+// config if file doesn't exist. Results are cached and invalidated when the
+// file is modified
 func Load() (*Config, error) {
 	path, err := configPath()
 	if err != nil {
 		return DefaultConfig(), nil
 	}
 
-	data, err := os.ReadFile(path)
+	info, err := os.Stat(path)
 	if err != nil {
 		if errorsOut.Is(err, os.ErrNotExist) {
 			return DefaultConfig(), nil
 		}
+		return nil, errors.Wrap(err, "stat config")
+	}
+
+	configMu.RLock()
+	if configCache != nil && info.ModTime().Equal(configModTime) {
+		defer configMu.RUnlock()
+		return configCache, nil
+	}
+	configMu.RUnlock()
+
+	data, err := os.ReadFile(path)
+	if err != nil {
 		return nil, errors.Wrap(err, "read config")
 	}
 
@@ -92,7 +113,21 @@ func Load() (*Config, error) {
 		return nil, errors.Wrap(err, "parse config")
 	}
 
+	configMu.Lock()
+	configCache = cfg
+	configModTime = info.ModTime()
+	configMu.Unlock()
+
 	return cfg, nil
+}
+
+// InvalidateCache clears the config cache, forcing a reload on the next Load()
+// call
+func InvalidateCache() {
+	configMu.Lock()
+	configCache = nil
+	configModTime = time.Time{}
+	configMu.Unlock()
 }
 
 // Save writes the configuration to the standard location
@@ -111,7 +146,12 @@ func (c *Config) Save() error {
 		return errors.Wrap(err, "marshal config")
 	}
 
-	return os.WriteFile(path, data, 0644)
+	if err := os.WriteFile(path, data, 0644); err != nil {
+		return err
+	}
+
+	InvalidateCache()
+	return nil
 }
 
 func configPath() (string, error) {
