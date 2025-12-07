@@ -70,8 +70,8 @@ func init() {
 	}
 
 	rootCmd.PersistentFlags().StringVar(&kubeconfig, "kubeconfig", cfg.Defaults.Kubeconfig, "Path to kubeconfig file")
-	rootCmd.PersistentFlags().StringVarP(&namespace, "namespace", "n", cfg.Defaults.Nameppace, "Kubernetes namespace")
-	rootCmd.PersistentFlags().BoolVarP(&verbose, "verbose", "v", cfg.Defaults.Verbose, "Enable verbose output")
+	rootCmd.PersistentFlags().StringVarP(&namespace, "namespace", "n", cfg.Defaults.Namespace, "Kubernetes namespace")
+	rootCmd.PersistentFlags().BoolVarP(&verbose, "verbose", "v", false, "Enable verbose output")
 
 	rootCmd.AddCommand(newVersionCmd())
 }

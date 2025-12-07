@@ -1,11 +1,12 @@
 package config
 
 import (
-	"errors"
+	errorsOut "errors"
 	"os"
 	"path/filepath"
 	"time"
 
+	"git.assilvestrar.club/lourenco/gok8ctl/internal/errors"
 	"gopkg.in/yaml.v2"
 )
 
@@ -58,11 +59,13 @@ func DefaultConfig() *Config {
 	return &Config{
 		Clusters: make(map[string]ClusterConfig),
 		Defaults: Defaults{
-			Tail:   100,
-			Follow: false,
-		},
-		Status: StatusDefaults{
-			Interval: 2 * time.Second,
+			Logs: LogDefaults{
+				Tail:   100,
+				Follow: false,
+			},
+			Status: StatusDefaults{
+				Interval: 2 * time.Second,
+			},
 		},
 		Aliases: make(map[string]string),
 	}
@@ -78,7 +81,7 @@ func Load() (*Config, error) {
 
 	data, err := os.ReadFile(path)
 	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
+		if errorsOut.Is(err, os.ErrNotExist) {
 			return DefaultConfig(), nil
 		}
 		return nil, errors.Wrap(err, "read config")
@@ -103,7 +106,7 @@ func (c *Config) Save() error {
 		return errors.Wrap(err, "create config directory")
 	}
 
-	data, err := yaml.Marshall(c)
+	data, err := yaml.Marshal(c)
 	if err != nil {
 		return errors.Wrap(err, "marshal config")
 	}
@@ -123,6 +126,17 @@ func configPath() (string, error) {
 	}
 
 	return filepath.Join(home, ".config", "gok8ctl", "config.yaml"), nil
+}
+
+// ConfigPath returns the path to the configuration file. It returns the path
+// even if the file doesn't exist
+func ConfigPath() string {
+	path, err := configPath()
+	if err != nil {
+		// fallback
+		return filepath.Join(os.Getenv("HOME"), ".config", "gok8ctl", "config.yaml")
+	}
+	return path
 }
 
 // ResolveAlias returns the resolved name for an alias, or the original is not
