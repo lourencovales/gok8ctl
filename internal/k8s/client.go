@@ -2,9 +2,12 @@ package k8s
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 
+	"git.assilvestrar.club/lourenco/gok8ctl/internal/cache"
 	"git.assilvestrar.club/lourenco/gok8ctl/internal/errors"
 	"git.assilvestrar.club/lourenco/gok8ctl/internal/retry"
 	appsv1 "k8s.io/api/apps/v1"
@@ -18,6 +21,7 @@ import (
 
 // Client is a struct that wraps the K8s clientset with convenience methods.
 type Client struct {
+	cache     *cache.Cache
 	clientset kubernetes.Interface
 	config    *rest.Config
 	namespace string
@@ -51,6 +55,7 @@ func NewClient(kcfg string, opts ...ClientOption) (*Client, error) {
 		clientset: clientset,
 		config:    config,
 		namespace: "default",
+		cache:     cache.New(5 * time.Minute),
 	}
 
 	for _, opt := range opts {
@@ -179,6 +184,14 @@ func (c *Client) getPodsForSelector(ctx context.Context, selector labels.Selecto
 }
 
 func (c *Client) GetPodWithRetry(ctx context.Context, name string) (*corev1.Pod, error) {
+	cacheKey := fmt.Sprintf("pod:%s:%s", c.namespace, name)
+
+	// checking cache first
+	if cached, ok := c.cache.Get(cacheKey); ok {
+		return cached.(*corev1.Pod), nil
+	}
+
+	// not cached
 	var pod *corev1.Pod
 	err := retry.Do(ctx, retry.DefaultConfig(), func() error {
 		p, err := c.GetPod(ctx, name)
@@ -188,10 +201,24 @@ func (c *Client) GetPodWithRetry(ctx context.Context, name string) (*corev1.Pod,
 		pod = p
 		return nil
 	})
+
+	// caching successful result
+	if err == nil {
+		c.cache.Set(cacheKey, pod)
+	}
+
 	return pod, err
 }
 
 func (c *Client) GetDeploymentWithRetry(ctx context.Context, name string) (*appsv1.Deployment, error) {
+	cacheKey := fmt.Sprintf("deployment:%s:%s", c.namespace, name)
+
+	// checking cache first
+	if cached, ok := c.cache.Get(cacheKey); ok {
+		return cached.(*appsv1.Deployment), nil
+	}
+
+	// not cached
 	var deployment *appsv1.Deployment
 	err := retry.Do(ctx, retry.DefaultConfig(), func() error {
 		d, err := c.GetDeployment(ctx, name)
@@ -201,10 +228,24 @@ func (c *Client) GetDeploymentWithRetry(ctx context.Context, name string) (*apps
 		deployment = d
 		return nil
 	})
+
+	// caching successful result
+	if err == nil {
+		c.cache.Set(cacheKey, deployment)
+	}
+
 	return deployment, err
 }
 
 func (c *Client) GetServiceWithRetry(ctx context.Context, name string) (*corev1.Service, error) {
+	cacheKey := fmt.Sprintf("service:%s:%s", c.namespace, name)
+
+	// checking cache first
+	if cached, ok := c.cache.Get(cacheKey); ok {
+		return cached.(*corev1.Service), nil
+	}
+
+	// not cached
 	var service *corev1.Service
 	err := retry.Do(ctx, retry.DefaultConfig(), func() error {
 		s, err := c.GetService(ctx, name)
@@ -214,5 +255,11 @@ func (c *Client) GetServiceWithRetry(ctx context.Context, name string) (*corev1.
 		service = s
 		return nil
 	})
+
+	// caching successful result
+	if err == nil {
+		c.cache.Set(cacheKey, service)
+	}
+
 	return service, err
 }
