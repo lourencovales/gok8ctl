@@ -34,7 +34,7 @@ func NewTable(out io.Writer, headers ...string) *Table {
 
 // writeRows is a helper for writing rows to the table
 func (t *Table) writeRow(cols []string) {
-	fmt.Println(t.w, strings.Join(cols, "\t"))
+	fmt.Fprintln(t.w, strings.Join(cols, "\t"))
 }
 
 // AddRow adds a row to the table

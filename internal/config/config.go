@@ -14,7 +14,7 @@ import (
 type Config struct {
 	Clusters map[string]ClusterConfig `yaml:"clusters" json:"clusters"`
 	Defaults Defaults                 `yaml:"defaults" json:"defaults"`
-	Aliases  map[string]string        `yaml:"defaults" json:"defaults"`
+	Aliases  map[string]string        `yaml:"aliases" json:"aliases"`
 }
 
 // ClusterConfig represents a specific cluster
