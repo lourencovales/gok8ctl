@@ -8,7 +8,7 @@ import (
 // Sentinel errors for common cases
 var (
 	ErrNotFound     = errors.New("not found")
-	ErrUnathorized  = errors.New("unauthorized")
+	ErrUnauthorized = errors.New("unauthorized")
 	ErrForbidden    = errors.New("forbidden")
 	ErrTimeout      = errors.New("timeout")
 	ErrInvalidInput = errors.New("invalid input")

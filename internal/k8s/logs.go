@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"log/slog"
 	"sync"
 	"time"
 
@@ -93,6 +94,8 @@ func (c *Client) StreamLogsMultiple(ctx context.Context, pods []*corev1.Pod, opt
 				select {
 				case errs <- fmt.Errorf("pod %s: %w", p.Name, err):
 				default:
+					// in case buffered channel gets full for some reason
+					slog.Warn("error channel full, dropping error", "pod", p.Name, "error", err)
 				}
 			}
 		}(pod)

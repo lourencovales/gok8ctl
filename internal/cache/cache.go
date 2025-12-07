@@ -31,7 +31,12 @@ func (c *Cache) Get(key string) (any, bool) {
 		return nil, false
 	}
 
-	e := v.(entry)
+	e, ok := v.(entry)
+	if !ok {
+		// cache is corrupted
+		c.data.Delete(key)
+		return nil, false
+	}
 	if time.Now().After(e.expiresAt) {
 		c.data.Delete(key)
 		return nil, false

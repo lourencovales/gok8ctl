@@ -83,7 +83,7 @@ func loadConfig(kubeconfig string) (*rest.Config, error) {
 		if p == "" {
 			continue
 		}
-		if _, err := os.Stat(p); err != nil {
+		if _, err := os.Stat(p); err == nil {
 			cfg, errCfg := clientcmd.BuildConfigFromFlags("", p)
 			if errCfg == nil {
 				return cfg, nil
