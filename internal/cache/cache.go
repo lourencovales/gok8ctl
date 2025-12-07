@@ -13,15 +13,24 @@ type entry struct {
 
 // Cache is a simple thread-safe cache with TTL support
 type Cache struct {
-	data sync.Map
-	ttl  time.Duration
+	data   sync.Map
+	ttl    time.Duration
+	stopCh chan struct{}
 }
 
 // New creates a new cache with the given TTL.
 func New(ttl time.Duration) *Cache {
-	c := &Cache{ttl: ttl}
+	c := &Cache{
+		ttl:    ttl,
+		stopCh: make(chan struct{}),
+	}
 	go c.cleanup()
 	return c
+}
+
+// Close stops the cleanup goroutine and releases resources
+func (c *Cache) Close() {
+	close(c.stopCh)
 }
 
 // Get retrieves a value from the cache
@@ -68,18 +77,23 @@ func (c *Cache) GetOrSet(key string, fn func() (any, error)) (any, error) {
 	return v, nil
 }
 
-// cleanup priodically removes expired entries
+// cleanup periodically removes expired entries
 func (c *Cache) cleanup() {
 	ticker := time.NewTicker(c.ttl)
 	defer ticker.Stop()
 
-	for range ticker.C {
-		now := time.Now()
-		c.data.Range(func(key, value any) bool {
-			if e := value.(entry); now.After(e.expiresAt) {
-				c.data.Delete(key)
-			}
-			return true
-		})
+	for {
+		select {
+		case <-c.stopCh:
+			return
+		case <-ticker.C:
+			now := time.Now()
+			c.data.Range(func(key, value any) bool {
+				if e := value.(entry); now.After(e.expiresAt) {
+					c.data.Delete(key)
+				}
+				return true
+			})
+		}
 	}
 }

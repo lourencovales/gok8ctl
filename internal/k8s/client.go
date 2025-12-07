@@ -164,7 +164,7 @@ func (c *Client) GetPodsFromResource(ctx context.Context, name string) ([]*corev
 		return []*corev1.Pod{pod}, nil
 	}
 
-	return nil, errors.NotFound("resourse", name)
+	return nil, errors.NotFound("resource", name)
 }
 
 // getPodsForSelector finds all pods from a given selector

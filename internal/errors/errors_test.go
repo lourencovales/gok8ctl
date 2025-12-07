@@ -95,7 +95,7 @@ func TestSentinelErrors(t *testing.T) {
 		want string
 	}{
 		{ErrNotFound, "not found"},
-		{ErrUnathorized, "unauthorized"},
+		{ErrUnauthorized, "unauthorized"},
 		{ErrForbidden, "forbidden"},
 		{ErrTimeout, "timeout"},
 		{ErrInvalidInput, "invalid input"},

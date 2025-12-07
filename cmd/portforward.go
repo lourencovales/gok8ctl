@@ -107,7 +107,7 @@ func runPortForward(ctx context.Context, resource, portSpec string, opts *portFo
 			"remote", fmt.Sprintf("%s:%d", targetPod, remotePort),
 		)
 		fmt.Printf("Forward %s:%d -> %s:%d\n", opts.address, localPort, targetPod, remotePort)
-		fmt.Println("Press Ctrl+C to stoP")
+		fmt.Println("Press Ctrl+C to stop")
 	}()
 
 	return client.PortForward(ctx, targetPod, k8s.PortForwardOptions{

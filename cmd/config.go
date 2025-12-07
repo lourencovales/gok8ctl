@@ -63,7 +63,7 @@ This will create ~/.config/gok8ctl/config.yaml it it doesn't exist.`,
 func newConfigShowCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "show",
-		Short: "Shot current configuration",
+		Short: "Show current configuration",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := config.Load()
 			if err != nil {
@@ -153,8 +153,6 @@ func setDefaultsValue(defaults *config.Defaults, parts []string, value string) e
 	default:
 		return errors.Wrap(errors.ErrInvalidInput, fmt.Sprintf("unknown field: %s", parts[0]))
 	}
-
-	return nil
 }
 
 func setLogDefaultsValue(logs *config.LogDefaults, parts []string, value string) error {
@@ -182,7 +180,7 @@ func setLogDefaultsValue(logs *config.LogDefaults, parts []string, value string)
 		}
 		logs.Timestamps = timestamps
 	default:
-		return errors.Wrap(errors.ErrInvalidInput, fmt.Sprintf("unkown logs field: %s", parts[0]))
+		return errors.Wrap(errors.ErrInvalidInput, fmt.Sprintf("unknown logs field: %s", parts[0]))
 	}
 
 	return nil
