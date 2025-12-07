@@ -135,7 +135,7 @@ func parsePortSpec(spec string) (local, remote int, err error) {
 	}
 
 	if localStr != "" {
-		local, err = strconv.Atoi(remoteStr)
+		local, err = strconv.Atoi(localStr)
 		if err != nil {
 			return 0, 0, errors.Wrap(err, "invalid local port")
 		}
@@ -155,7 +155,11 @@ func findAvailablePort(address string) (int, error) {
 		return 0, err
 	}
 	defer ln.Close()
-	return ln.Addr().(*net.TCPAddr).Port, nil
+	tcpAddr, ok := ln.Addr().(*net.TCPAddr)
+	if !ok {
+		return 0, errors.ErrInvalidInput
+	}
+	return tcpAddr.Port, nil
 }
 
 func checkPortAvailable(address string, port int) error {

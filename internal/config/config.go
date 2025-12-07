@@ -20,7 +20,7 @@ type Config struct {
 // ClusterConfig represents a specific cluster
 type ClusterConfig struct {
 	Context   string `yaml:"context" json:"context"`
-	Namespace string `yaml:"namespace" json: "namespace"`
+	Namespace string `yaml:"namespace" json:"namespace"`
 }
 
 // Defaults contains default values for commands

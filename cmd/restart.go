@@ -99,16 +99,21 @@ func waitForRollout(ctx context.Context, client *k8s.Client, name string, timeou
 				return err
 			}
 
+			desired := int32(0)
+			if d.Spec.Replicas != nil {
+				desired = *d.Spec.Replicas // avoiding null pointer deref
+			}
+
 			// check if rollout is complete
-			if d.Status.UpdatedReplicas == *d.Spec.Replicas &&
-				d.Status.ReadyReplicas == *d.Spec.Replicas &&
-				d.Status.AvailableReplicas == *d.Spec.Replicas &&
+			if d.Status.UpdatedReplicas == desired &&
+				d.Status.ReadyReplicas == desired &&
+				d.Status.AvailableReplicas == desired &&
 				d.Status.ObservedGeneration >= d.Generation {
 				fmt.Printf("Deployment %q successfully rolled out\n", name)
 				return nil
 			}
 
-			fmt.Printf("  %d/%d pods ready\n", d.Status.ReadyReplicas, *d.Spec.Replicas)
+			fmt.Printf("  %d/%d pods ready\n", d.Status.ReadyReplicas, desired)
 		}
 	}
 }

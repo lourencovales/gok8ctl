@@ -24,16 +24,16 @@ type PortForwardOptions struct {
 
 // PortForward establishes a port forward connection to a pod
 func (c *Client) PortForward(ctx context.Context, podName string, opts PortForwardOptions) error {
-	path := fmt.Sprintf("/api/v1/namespaces/%s/pods/%s/portfoward", c.namespace, podName)
+	path := fmt.Sprintf("/api/v1/namespaces/%s/pods/%s/portforward", c.namespace, podName)
 	hostURL, err := url.Parse(c.config.Host)
 	if err != nil {
-		errors.Wrap(err, "parse host URL")
+		return errors.Wrap(err, "parse host URL")
 	}
 	hostURL.Path = path
 
 	transport, upgrader, err := spdy.RoundTripperFor(c.config)
 	if err != nil {
-		errors.Wrap(err, "create round tripper")
+		return errors.Wrap(err, "create round tripper")
 	}
 
 	dialer := spdy.NewDialer(upgrader, &http.Client{Transport: transport}, http.MethodPost, hostURL)

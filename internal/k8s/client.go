@@ -188,7 +188,9 @@ func (c *Client) GetPodWithRetry(ctx context.Context, name string) (*corev1.Pod,
 
 	// checking cache first
 	if cached, ok := c.cache.Get(cacheKey); ok {
-		return cached.(*corev1.Pod), nil
+		if pod, ok := cached.(*corev1.Pod); ok {
+			return pod, nil
+		}
 	}
 
 	// not cached
@@ -215,7 +217,9 @@ func (c *Client) GetDeploymentWithRetry(ctx context.Context, name string) (*apps
 
 	// checking cache first
 	if cached, ok := c.cache.Get(cacheKey); ok {
-		return cached.(*appsv1.Deployment), nil
+		if deploy, ok := cached.(*appsv1.Deployment); ok {
+			return deploy, nil
+		}
 	}
 
 	// not cached
@@ -242,7 +246,9 @@ func (c *Client) GetServiceWithRetry(ctx context.Context, name string) (*corev1.
 
 	// checking cache first
 	if cached, ok := c.cache.Get(cacheKey); ok {
-		return cached.(*corev1.Service), nil
+		if service, ok := cached.(*corev1.Service); ok {
+			return service, nil
+		}
 	}
 
 	// not cached
